@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Maciek Clicker — Kamikaze K1 Plus</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <!-- Pełnoekranowa warstwa animowanych cząsteczek w tle -->
+  <div class="bg-particles-layer" id="bg-particles-layer"></div>
+
+  <!-- Powiadomienia (Toasts) -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Górny pasek rozdziału fabuły + kwadratowe przyciski Sklep, Ranking, Zagadaj -->
+  <header class="top-chapter-bar">
+    <span class="brand-logo">⚡ Maciek Clicker</span>
+    <div class="story-progress-wrap">
+      <div class="story-header-row">
+        <span class="story-chapter-title" id="story-title">Rozdział 1: Garażowe początki</span>
+        <span class="story-next-req" id="story-req">Następny rozdział: 500 PM</span>
+      </div>
+      <div class="story-bar-bg">
+        <div class="story-bar-fill" id="story-bar-fill"></div>
+      </div>
+    </div>
+    <div class="top-square-actions">
+      <button class="top-square-btn primary" id="btn-open-shop" title="Otwórz Sklep">🛒 Sklep</button>
+      <button class="top-square-btn" id="btn-open-ranking" title="Otwórz Ranking">🏆 Ranking</button>
+      <button class="top-square-btn" id="btn-talk-maciek" title="Zagadaj do Maćka">💬 Zagadaj</button>
+    </div>
+  </header>
+
+  <!-- Pełnoekranowa scena główna (100% ekranu!) -->
+  <main class="fullscreen-stage-root">
+    <!-- Lewy górny róg: Pływający licznik pieniędzy/PM -->
+    <div class="floating-hud-left">
+      <div class="pm-main">
+        <span class="pm-label">Punkty Maćka (PM)</span>
+        <span class="pm-value" id="pm-display">0</span>
+      </div>
+
+      <div class="pm-substats">
+        <div class="substat-pill">
+          <div class="lbl">Klik</div>
+          <div class="val" id="pm-per-click">+1 PM</div>
+        </div>
+        <div class="substat-pill">
+          <div class="lbl">Pasywnie</div>
+          <div class="val" id="pm-per-sec">0 PM/s</div>
+        </div>
+        <div class="substat-pill">
+          <div class="lbl">Mnożnik</div>
+          <div class="val" id="total-mult">x1.0</div>
+        </div>
+      </div>
+
+      <div class="drift-bar-wrap" id="drift-wrap">
+        <div class="drift-label-row">
+          <span class="drift-status-text" id="drift-status-text">🔥 TOKYO DRIFT</span>
+          <span id="drift-percent">0%</span>
+        </div>
+        <div class="drift-track">
+          <div class="drift-fill" id="drift-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Prawa strona: Pływające przyciski narzędzi -->
+    <nav class="floating-side-menu">
+      <button class="side-menu-btn" id="btn-cutout-bg" title="Wytnij tło ze zdjęcia">
+        ✂️ <span>Wytnij tło</span>
+      </button>
+      <button class="side-menu-btn warn" id="btn-reset-upgrades" title="Resetuj wszystkie ulepszenia">
+        🔄 <span>Reset ulepszeń</span>
+      </button>
+      <div class="side-icon-row">
+        <button class="pill-btn active" id="btn-toggle-voice" title="Głos Maćka">🗣️</button>
+        <button class="pill-btn active" id="btn-toggle-sound" title="Dźwięk">🔊</button>
+        <button class="pill-btn danger" id="btn-reset-save" title="Reset całej gry">🗑️</button>
+      </div>
+    </nav>
+
+    <!-- Główna Scena 2D na cały ekran -->
+    <div class="stage-wrapper" id="stage-wrapper">
+      <div class="speed-lines"></div>
+      <div class="fx-layer" id="fx-layer"></div>
+
+      <!-- Komiksowy dymek myśli / mowy Maćka -->
+      <div class="speech-bubble" id="speech-bubble">
+        <div class="speech-speaker">💬 Maciek mówi:</div>
+        <div id="speech-text"></div>
+      </div>
+
+      <!-- Komiksowy dymek mowy Gangu -->
+      <div class="gang-speech-bubble" id="gang-speech-bubble">
+        <div class="speech-speaker" style="color:#16a34a;">🛴 Ekipa mówi:</div>
+        <div id="gang-speech-text"></div>
+      </div>
+
+      <!-- Kamera 2D z funkcją Zoom-In -->
+      <div class="camera-rig" id="camera-rig">
+        <!-- Żółto-białe budynki w tle -->
+        <svg class="city-buildings-bg" viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true">
+          <rect x="20" y="90" width="95" height="210" fill="#ffffff" stroke="#181c26" stroke-width="3" />
+          <rect x="130" y="45" width="110" height="255" fill="#fef9c3" stroke="#181c26" stroke-width="3" />
+          <rect x="255" y="110" width="85" height="190" fill="#ffffff" stroke="#181c26" stroke-width="3" />
+          <rect x="355" y="65" width="120" height="235" fill="#fef08a" stroke="#181c26" stroke-width="3" />
+          <rect x="490" y="120" width="90" height="180" fill="#ffffff" stroke="#181c26" stroke-width="3" />
+          <rect x="595" y="35" width="130" height="265" fill="#fef9c3" stroke="#181c26" stroke-width="3" />
+          <rect x="740" y="95" width="100" height="205" fill="#ffffff" stroke="#181c26" stroke-width="3" />
+          <rect x="855" y="55" width="115" height="245" fill="#fef08a" stroke="#181c26" stroke-width="3" />
+          <rect x="985" y="105" width="95" height="195" fill="#ffffff" stroke="#181c26" stroke-width="3" />
+          <rect x="1095" y="70" width="90" height="230" fill="#fef9c3" stroke="#181c26" stroke-width="3" />
+          <!-- Okna budynków -->
+          <rect x="150" y="70" width="24" height="26" fill="#fde047" stroke="#181c26" stroke-width="2" />
+          <rect x="190" y="70" width="24" height="26" fill="#fde047" stroke="#181c26" stroke-width="2" />
+          <rect x="150" y="115" width="24" height="26" fill="#fde047" stroke="#181c26" stroke-width="2" />
+          <rect x="378" y="90" width="26" height="28" fill="#ffffff" stroke="#181c26" stroke-width="2" />
+          <rect x="422" y="90" width="26" height="28" fill="#ffffff" stroke="#181c26" stroke-width="2" />
+          <rect x="620" y="65" width="30" height="32" fill="#fde047" stroke="#181c26" stroke-width="2" />
+          <rect x="670" y="65" width="30" height="32" fill="#fde047" stroke="#181c26" stroke-width="2" />
+          <rect x="620" y="115" width="30" height="32" fill="#16a34a" opacity="0.35" stroke="#181c26" stroke-width="2" />
+          <rect x="878" y="85" width="28" height="28" fill="#ffffff" stroke="#181c26" stroke-width="2" />
+          <rect x="920" y="85" width="28" height="28" fill="#ffffff" stroke="#181c26" stroke-width="2" />
+        </svg>
+
+        <!-- Stylowe podłoże / kostka brukowa pod Maćkiem -->
+        <div class="tiled-ground">
+          <div class="ground-curb"></div>
+          <div class="ground-tiles"></div>
+        </div>
+
+        <!-- Gang Ziomeczków na Hulajnogach (żeby na komputerze nie było pusto!) -->
+        <div class="chef-gang" id="chef-gang" aria-hidden="true">
+          <!-- Ziomek 1 na hulajnodze (z lewej) -->
+          <svg class="chef-npc chef-1" viewBox="0 0 150 170">
+            <!-- Hulajnoga -->
+            <circle cx="38" cy="148" r="14" fill="#181c26" stroke="#181c26" stroke-width="3" />
+            <circle cx="38" cy="148" r="7" fill="#facc15" />
+            <circle cx="116" cy="148" r="14" fill="#181c26" stroke="#181c26" stroke-width="3" />
+            <circle cx="116" cy="148" r="7" fill="#facc15" />
+            <rect x="42" y="136" width="68" height="10" rx="3" fill="#1e293b" stroke="#181c26" stroke-width="3" />
+            <line x1="108" y1="138" x2="96" y2="78" stroke="#181c26" stroke-width="6" stroke-linecap="round" />
+            <line x1="86" y1="78" x2="106" y2="78" stroke="#facc15" stroke-width="5" stroke-linecap="round" />
+            <!-- Postać w bluzie z kapturem i czapce -->
+            <rect x="58" y="102" width="12" height="34" fill="#1e293b" stroke="#181c26" stroke-width="3" />
+            <rect x="74" y="102" width="12" height="34" fill="#1e293b" stroke="#181c26" stroke-width="3" />
+            <path d="M52 60 L92 60 L96 106 L48 106 Z" fill="#facc15" stroke="#181c26" stroke-width="4" stroke-linejoin="round" />
+            <line x1="84" y1="72" x2="98" y2="78" stroke="#181c26" stroke-width="6" stroke-linecap="round" />
+            <!-- Głowa + czapka z daszkiem + okulary -->
+            <circle cx="72" cy="40" r="18" fill="#f3c6a5" stroke="#181c26" stroke-width="3.5" />
+            <path d="M54 36 Q72 16 90 36 Z" fill="#181c26" />
+            <rect x="72" y="31" width="22" height="5" rx="2" fill="#181c26" />
+            <rect x="64" y="38" width="18" height="6" rx="2" fill="#181c26" />
+          </svg>
+
+          <!-- Kucharz 1 obok Maćka (z lewej) -->
+          <svg class="chef-npc chef-cook-1" viewBox="0 0 110 150">
+            <path d="M28 32 Q22 10 42 12 Q55 2 68 12 Q88 10 82 32 Z" fill="#ffffff" stroke="#181c26" stroke-width="3.5" />
+            <rect x="30" y="30" width="50" height="10" fill="#ffffff" stroke="#181c26" stroke-width="3" />
+            <circle cx="55" cy="58" r="20" fill="#f3c6a5" stroke="#181c26" stroke-width="3" />
+            <circle cx="48" cy="55" r="3" fill="#181c26" />
+            <circle cx="62" cy="55" r="3" fill="#181c26" />
+            <path d="M47 64 Q55 70 63 64" fill="none" stroke="#181c26" stroke-width="3" stroke-linecap="round" />
+            <path d="M32 82 L78 82 L84 134 L26 134 Z" fill="#ffffff" stroke="#181c26" stroke-width="4" />
+            <rect x="36" y="134" width="14" height="12" rx="4" fill="#181c26" />
+            <rect x="60" y="134" width="14" height="12" rx="4" fill="#181c26" />
+            <line x1="80" y1="95" x2="100" y2="68" stroke="#181c26" stroke-width="5" stroke-linecap="round" />
+            <circle cx="100" cy="64" r="10" fill="#facc15" stroke="#181c26" stroke-width="3" />
+          </svg>
+
+          <!-- Ziomek 2 na hulajnodze (z prawej) -->
+          <svg class="chef-npc chef-2" viewBox="0 0 150 170">
+            <!-- Hulajnoga -->
+            <circle cx="34" cy="148" r="14" fill="#181c26" stroke="#181c26" stroke-width="3" />
+            <circle cx="34" cy="148" r="7" fill="#22c55e" />
+            <circle cx="112" cy="148" r="14" fill="#181c26" stroke="#181c26" stroke-width="3" />
+            <circle cx="112" cy="148" r="7" fill="#22c55e" />
+            <rect x="38" y="136" width="68" height="10" rx="3" fill="#1e293b" stroke="#181c26" stroke-width="3" />
+            <line x1="42" y1="138" x2="54" y2="78" stroke="#181c26" stroke-width="6" stroke-linecap="round" />
+            <line x1="44" y1="78" x2="64" y2="78" stroke="#22c55e" stroke-width="5" stroke-linecap="round" />
+            <!-- Postać w bluzie z kapturem i kominiarce -->
+            <rect x="62" y="102" width="12" height="34" fill="#1e293b" stroke="#181c26" stroke-width="3" />
+            <rect x="78" y="102" width="12" height="34" fill="#1e293b" stroke="#181c26" stroke-width="3" />
+            <path d="M56 60 L96 60 L100 106 L52 106 Z" fill="#0284c7" stroke="#181c26" stroke-width="4" stroke-linejoin="round" />
+            <line x1="62" y1="72" x2="48" y2="78" stroke="#181c26" stroke-width="6" stroke-linecap="round" />
+            <!-- Głowa w kominiarce -->
+            <circle cx="76" cy="40" r="18" fill="#181c26" stroke="#181c26" stroke-width="3.5" />
+            <rect x="62" y="34" width="24" height="9" rx="4" fill="#f3c6a5" />
+            <circle cx="69" cy="38" r="2.5" fill="#181c26" />
+            <circle cx="79" cy="38" r="2.5" fill="#181c26" />
+          </svg>
+        </div>
+
+        <!-- WIELKI Maciek na środku ekranu stojący NA zielonej Kamikaze K1 Plus -->
+        <div class="hero-group" id="hero-group">
+          <div class="maciek-avatar-wrap" id="maciek-avatar-wrap">
+            <div class="maciek-head-wrap">
+              <img
+                src="./maciek.png"
+                alt="Maciek"
+                class="maciek-photo"
+                id="maciek-photo"
+                onerror="this.style.display='none'; document.getElementById('maciek-fallback').style.display='block';"
+              />
+              <svg id="maciek-fallback" class="maciek-fallback-svg" viewBox="0 0 120 150">
+                <circle cx="60" cy="58" r="42" fill="#f3c6a5" stroke="#181c26" stroke-width="5" />
+                <path d="M22 46 Q60 12 98 46 Q94 20 60 16 Q26 20 22 46 Z" fill="#2d1e17" stroke="#181c26" stroke-width="4" />
+                <circle cx="45" cy="58" r="5" fill="#181c26" />
+                <circle cx="75" cy="58" r="5" fill="#181c26" />
+                <path d="M44 76 Q60 90 76 76" fill="none" stroke="#181c26" stroke-width="4" stroke-linecap="round" />
+              </svg>
+            </div>
+
+            <!-- Kreskówkowe ciało Maćka 2D -->
+            <svg class="maciek-body-svg" viewBox="0 0 180 185" aria-hidden="true">
+              <path d="M45 20 Q90 8 135 20 L148 92 Q90 100 32 92 Z" fill="#16a34a" stroke="#181c26" stroke-width="5" stroke-linejoin="round" />
+              <path d="M62 62 L118 62 L122 86 L58 86 Z" fill="#15803d" stroke="#181c26" stroke-width="3.5" stroke-linejoin="round" />
+              <text x="90" y="48" text-anchor="middle" font-size="13" font-weight="900" fill="#ffffff" stroke="#181c26" stroke-width="0.8">K1 PLUS</text>
+              <path d="M42 26 Q18 52 26 82" fill="none" stroke="#16a34a" stroke-width="20" stroke-linecap="round" />
+              <path d="M42 26 Q18 52 26 82" fill="none" stroke="#181c26" stroke-width="5" stroke-linecap="round" />
+              <circle cx="26" cy="86" r="10" fill="#f3c6a5" stroke="#181c26" stroke-width="4" />
+              <path d="M138 26 Q165 44 176 58" fill="none" stroke="#16a34a" stroke-width="20" stroke-linecap="round" />
+              <path d="M138 26 Q165 44 176 58" fill="none" stroke="#181c26" stroke-width="5" stroke-linecap="round" />
+              <circle cx="177" cy="60" r="10" fill="#f3c6a5" stroke="#181c26" stroke-width="4" />
+              <path d="M48 92 L44 152 L78 152 L88 112 L102 152 L134 152 L130 92 Z" fill="#1e293b" stroke="#181c26" stroke-width="5" stroke-linejoin="round" />
+              <rect x="36" y="150" width="44" height="20" rx="8" fill="#16a34a" stroke="#181c26" stroke-width="4.5" />
+              <rect x="100" y="150" width="46" height="20" rx="8" fill="#16a34a" stroke="#181c26" stroke-width="4.5" />
+              <line x1="40" y1="164" x2="76" y2="164" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
+              <line x1="104" y1="164" x2="142" y2="164" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
+            </svg>
+          </div>
+
+          <!-- Zielona Kamikaze K1 Plus -->
+          <div class="scooter-svg-wrap" id="scooter-svg-wrap">
+            <svg viewBox="0 0 340 240" width="100%" height="100%" aria-label="Hulajnoga Kamikaze K1 Plus">
+              <ellipse cx="170" cy="212" rx="125" ry="11" fill="#181c26" opacity="0.22" />
+
+              <!-- Tylna opona 10" -->
+              <g transform="translate(72, 178)">
+                <circle cx="0" cy="0" r="34" fill="#1e2029" stroke="#181c26" stroke-width="5" />
+                <circle cx="0" cy="0" r="34" fill="none" stroke="#22c55e" stroke-width="3" stroke-dasharray="8 6" />
+                <circle cx="0" cy="0" r="18" fill="#33394a" stroke="#181c26" stroke-width="3" />
+                <circle cx="0" cy="0" r="8" fill="#22c55e" stroke="#181c26" stroke-width="2.5" />
+              </g>
+
+              <!-- Przednia opona 10" -->
+              <g transform="translate(268, 178)">
+                <circle cx="0" cy="0" r="34" fill="#1e2029" stroke="#181c26" stroke-width="5" />
+                <circle cx="0" cy="0" r="34" fill="none" stroke="#22c55e" stroke-width="3" stroke-dasharray="8 6" />
+                <circle cx="0" cy="0" r="18" fill="#33394a" stroke="#181c26" stroke-width="3" />
+                <circle cx="0" cy="0" r="8" fill="#22c55e" stroke="#181c26" stroke-width="2.5" />
+              </g>
+
+              <!-- Błotniki czarne -->
+              <path d="M36 156 Q72 126 106 154" fill="none" stroke="#181c26" stroke-width="10" stroke-linecap="round" />
+              <path d="M232 152 Q268 124 302 156" fill="none" stroke="#181c26" stroke-width="10" stroke-linecap="round" />
+
+              <!-- Zielone wahacze i zawieszenie sprężynowe K1 Plus -->
+              <rect x="85" y="138" width="13" height="38" rx="4" transform="rotate(-18 85 138)" fill="#22c55e" stroke="#181c26" stroke-width="3" />
+              <line x1="83" y1="148" x2="96" y2="145" stroke="#181c26" stroke-width="3" />
+              <line x1="86" y1="156" x2="99" y2="153" stroke="#181c26" stroke-width="3" />
+
+              <rect x="250" y="122" width="14" height="54" rx="4" transform="rotate(-14 250 122)" fill="#22c55e" stroke="#181c26" stroke-width="3" />
+              <line x1="250" y1="136" x2="263" y2="133" stroke="#181c26" stroke-width="3" />
+              <line x1="253" y1="146" x2="266" y2="143" stroke="#181c26" stroke-width="3" />
+
+              <!-- Czarny podest z zielonym paskiem LED i napisem KAMIKAZE K1 PLUS -->
+              <polygon points="82,154 232,154 246,178 74,178" fill="#1e222d" stroke="#181c26" stroke-width="4.5" />
+              <rect x="82" y="168" width="156" height="6" rx="3" fill="#22c55e" stroke="#181c26" stroke-width="1.5" />
+              <text x="158" y="165" text-anchor="middle" font-size="9.5" font-weight="900" fill="#ffffff" letter-spacing="0.6">
+                KAMIKAZE K1 PLUS
+              </text>
+
+              <!-- Skośny mechanizm składania i kolumna kierownicy -->
+              <polygon points="218,162 239,162 256,120 236,120" fill="#22c55e" stroke="#181c26" stroke-width="4" />
+              <polygon points="236,124 250,124 224,28 210,28" fill="#1e222d" stroke="#181c26" stroke-width="4.5" />
+
+              <!-- Reflektor LED -->
+              <polygon points="246,126 266,122 266,136 246,134" fill="#fef08a" stroke="#181c26" stroke-width="3" />
+
+              <!-- Kierownica z centralnym wyświetlaczem LCD -->
+              <rect x="190" y="22" width="54" height="11" rx="5" fill="#1e222d" stroke="#181c26" stroke-width="3.5" />
+              <rect x="184" y="20" width="15" height="15" rx="4" fill="#22c55e" stroke="#181c26" stroke-width="3" />
+              <rect x="232" y="20" width="15" height="15" rx="4" fill="#22c55e" stroke="#181c26" stroke-width="3" />
+              <rect x="207" y="12" width="22" height="12" rx="3" fill="#0ea5e9" stroke="#181c26" stroke-width="2.5" />
+
+              <!-- WIZUALNY TUNING NA HULAJNODZE -->
+              <g id="tune-tape" style="display:none;">
+                <rect x="220" y="64" width="18" height="9" rx="2" transform="rotate(-14 220 64)" fill="#16a34a" stroke="#181c26" stroke-width="2" />
+                <rect x="224" y="82" width="18" height="5" rx="1" transform="rotate(-14 224 82)" fill="#eab308" stroke="#181c26" stroke-width="1.5" />
+              </g>
+              <g id="tune-battery" style="display:none;">
+                <rect x="198" y="74" width="22" height="36" rx="4" transform="rotate(-14 198 74)" fill="#1e293b" stroke="#16a34a" stroke-width="3" />
+                <text x="209" y="96" text-anchor="middle" font-size="8" font-weight="900" fill="#16a34a" transform="rotate(-14 209 96)">60V</text>
+              </g>
+              <g id="tune-vesc" style="display:none;">
+                <rect x="128" y="177" width="46" height="12" rx="3" fill="#0284c7" stroke="#181c26" stroke-width="2.5" />
+                <text x="151" y="186" text-anchor="middle" font-size="7" font-weight="900" fill="#ffffff">VESC</text>
+              </g>
+              <g id="tune-ali" style="display:none;">
+                <rect x="88" y="177" width="34" height="5" rx="2" fill="#22c55e" />
+                <rect x="180" y="177" width="42" height="5" rx="2" fill="#eab308" />
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOCZNE OKNO NAKŁADANE Z PRZYCISKIEM X: Sklep z ulepszeniami -->
+    <aside class="side-drawer overlay-drawer" id="drawer-shop">
+      <div class="panel shop-panel">
+        <div class="panel-header">
+          <div class="panel-title">🛒 Sklep (35 Ulepszeń)</div>
+          <button class="close-x-btn" id="btn-close-shop" title="Zamknij sklep">✕</button>
+        </div>
+
+        <div class="shop-controls">
+          <div class="shop-tabs">
+            <button class="tab-btn active" data-tab="click">🔧 Warsztat &amp; Mak</button>
+            <button class="tab-btn" data-tab="passive">📦 Dostawy &amp; Prąd</button>
+            <button class="tab-btn" data-tab="tuning">⚡ Tuning K1+</button>
+          </div>
+
+          <div class="buy-qty-row">
+            <span>Ilość:</span>
+            <div class="qty-btns">
+              <button class="qty-btn active" data-qty="1">x1</button>
+              <button class="qty-btn" data-qty="10">x10</button>
+              <button class="qty-btn" data-qty="max">MAX</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="shop-list" id="shop-list"></div>
+      </div>
+    </aside>
+
+    <!-- BOCZNE OKNO NAKŁADANE Z PRZYCISKIEM X: Ranking Graczy -->
+    <aside class="side-drawer overlay-drawer" id="drawer-ranking">
+      <div class="panel ranking-drawer-panel">
+        <div class="panel-header">
+          <div class="panel-title">🏆 Ranking Graczy</div>
+          <button class="close-x-btn" id="btn-close-ranking" title="Zamknij okno">✕</button>
+        </div>
+
+        <div class="nick-box">
+          <input type="text" id="player-nick-input" maxlength="18" placeholder="Wpisz swój nick..." value="Gracz Maciek" />
+          <button class="pill-btn" id="btn-save-profile" title="Zapisz wynik" style="padding:5px 9px;font-size:0.72rem;">💾 Zapisz</button>
+          <button class="pill-btn" id="btn-share-score" title="Kod wyniku" style="padding:5px 9px;font-size:0.72rem;">🔗 Kod</button>
+        </div>
+
+        <div class="ranking-list" id="ranking-list" style="flex:1;"></div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="./data.js"></script>
+  <script src="./audio.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>
